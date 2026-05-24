@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pakistan & Islam Quiz Challenge</title>
+    <style>
+        /* --- CSS STYLING & THEMES --- */
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #3b82f6;
+            --text-color: #f8fafc;
+            --success-color: #22c55e;
+            --error-color: #ef4444;
+        }
+
+        /* Dynamic Level Themes managed by JS */
+        body.theme-easy {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+            --card-bg: rgba(30, 41, 59, 0.9);
+            --accent-color: #60a5fa;
+        }
+        body.theme-normal {
+            background: linear-gradient(135deg, #115e59 0%, #0f172a 100%);
+            --card-bg: rgba(20, 30, 45, 0.9);
+            --accent-color: #2dd4bf;
+        }
+        body.theme-hard {
+            background: linear-gradient(135deg, #78350f 0%, #0f172a 100%);
+            --card-bg: rgba(28, 20, 15, 0.9);
+            --accent-color: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background 0.5s ease;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 550px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hidden { display: none !important; }
+
+        /* UI Elements */
+        h1 { font-size: 1.8rem; margin-bottom: 10px; }
+        p.subtitle { color: #94a3b8; margin-bottom: 25px; }
+        
+        .btn {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            font-weight: bold;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .btn:hover { transform: scale(1.03); }
+
+        /* Game Screen Elements */
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .level-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Progress Bar Timer */
+        .timer-container {
+            width: 100%;
+            height: 6px;
+            background-color: #334155;
+            border-radius: 3px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        .timer-bar {
+            width: 100%;
+            height: 100%;
+            background-color: var(--accent-color);
+            transition: width 0.1s linear;
+        }
+        .timer-bar.critical {
+            background-color: var(--error-color);
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Options Grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .option-btn {
+            background-color: #334155;
+            color: var(--text-color);
+            border: 2px solid transparent;
+            padding: 14px;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not([disabled]) {
+            background-color: #475569;
+            border-color: var(--accent-color);
+        }
+
+        /* Answer Feedback States */
+        .option-btn.correct {
+            background-color: var(--success-color) !important;
+            color: white;
+            font-weight: bold;
+        }
+        .option-btn.wrong {
+            background-color: var(--error-color) !important;
+            color: white;
+        }
+        
+        /* Shake Animation for Wrong Answers */
+        .shake { animation: shakeEffect 0.4s ease-in-out; }
+
+        /* Badge Callout */
+        .badge-output {
+            font-size: 2rem;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        @keyframes shakeEffect {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="theme-easy">
+
+    <div class="quiz-container">
+        <!-- SCREEN 1: INTRO -->
+        <div id="intro-screen">
+            <h1>Pakistan & Islam Quiz Challenge 🇵🇰🕌</h1>
+            <p class="subtitle">Easy → Normal → Hard</p>
+            <button class="btn" id="start-btn">Start Challenge</button>
+        </div>
+
+        <!-- SCREEN 2: GAMEPLAY -->
+        <div id="game-screen" class="hidden">
+            <div class="meta-info">
+                <span id="level-label" class="level-badge">LEVEL: EASY</span>
+                <span id="question-counter">Question: 1/20</span>
+            </div>
+            
+            <div class="timer-container">
+                <div id="timer-bar" class="timer-bar"></div>
+            </div>
+
+            <div id="question-text" class="question-text">Loading question...</div>
+
+            <div id="options-container" class="options-grid">
+                <button class="option-btn" data-idx="0"></button>
+                <button class="option-btn" data-idx="1"></button>
+                <button class="option-btn" data-idx="2"></button>
+                <button class="option-btn" data-idx="3"></button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULT -->
+        <div id="result-screen" class="hidden">
+            <h1>Challenge Complete!</h1>
+            <p class="subtitle">Here is how you performed</p>
+            <h2 id="final-score" style="font-size: 2.5rem; margin-bottom: 10px;">You got 0/20</h2>
+            <div id="badge-display" class="badge-output">Beginner 🪙</div>
+            <button class="btn" onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        /* --- JAVASCRIPT GAME LOGIC --- */
+
+        // 20 Questions Complete Database
+        const quizDatabase = [
+            // EASY (1-10)
+            { q: "Capital of Pakistan?", order: ["Lahore", "Karachi", "Islamabad", "Peshawar"], a: 2, lvl: "easy" },
+            { q: "National language of Pakistan?", order: ["Punjabi", "Urdu", "Pashto", "Sindhi"], a: 1, lvl: "easy" },
+            { q: "Currency of Pakistan?", order: ["Dollar", "Rupee", "Riyal", "Dirham"], a: 1, lvl: "easy" },
+            { q: "Founder of Pakistan?", order: ["Allama Iqbal", "Quaid-e-Azam", "Liaquat Ali", "Sir Syed"], a: 1, lvl: "easy" },
+            { q: "National flower of Pakistan?", order: ["Rose", "Tulip", "Jasmine", "Sunflower"], a: 2, lvl: "easy" },
+            { q: "Who is the last Prophet of Islam?", order: ["Hazrat Isa", "Hazrat Musa", "Hazrat Muhammad (PBUH)", "Hazrat Ibrahim"], a: 2, lvl: "easy" },
+            { q: "Holy book of Islam?", order: ["Torah", "Bible", "Quran", "Psalms"], a: 2, lvl: "easy" },
+            { q: "How many obligatory prayers in a day?", order: ["3", "4", "5", "6"], a: 2, lvl: "easy" },
+            { q: "First month of the Islamic calendar?", order: ["Ramadan", "Shawwal", "Muharram", "Safar"], a: 2, lvl: "easy" },
+            { q: "Muslim place of worship is called?", order: ["Church", "Temple", "Mosque", "Shrine"], a: 2, lvl: "easy" },
+            // NORMAL (11-15)
+            { q: "First capital of Pakistan?", order: ["Islamabad", "Karachi", "Lahore", "Rawalpindi"], a: 1, lvl: "normal" },
+            { q: "Longest river in Pakistan?", order: ["Jhelum", "Chenab", "Ravi", "Indus"], a: 3, lvl: "normal" },
+            { q: "Shah Faisal Mosque is in which city?", order: ["Lahore", "Karachi", "Islamabad", "Peshawar"], a: 2, lvl: "normal" },
+            { q: "The first revelation was received in which cave?", order: ["Hira", "Thawr", "Uhud", "Safa"], a: 0, lvl: "normal" },
+            { q: "How many Surahs are there in the Quran?", order: ["110", "114", "120", "124"], a: 1, lvl: "normal" },
+            // HARD (16-20)
+            { q: "In which Hijri year did the Battle of Badr take place?", order: ["1 AH", "2 AH", "3 AH", "4 AH"], a: 1, lvl: "hard" },
+            { q: "What does CDA (Islamabad's planning agency) stand for?", order: ["Capital Development Authority", "Capital Central Directorate", "City District Association", "Federal Civic Board"], a: 0, lvl: "hard" },
+            { q: "Who was the first martyr (Shaheed) in Islam?", order: ["Hazrat Yasir", "Hazrat Sumayya", "Hazrat Hamza", "Hazrat Bilal"], a: 1, lvl: "hard" },
+            { q: "Which Surah does not start with Bismillah?", order: ["Surah Yaseen", "Surah Tauba", "Surah Rahman", "Surah Kahf"], a: 1, lvl: "hard" },
+            { q: "Who wrote the national anthem of Pakistan?", order: ["Allama Iqbal", "Hafeez Jalandhari", "Faiz Ahmed Faiz", "Ahmad Faraz"], a: 1, lvl: "hard" }
+        ];
+
+        // State variables
+        let currentIdx = 0;
+        let score = 0;
+        let timerInterval = null;
+        let timeLeft = 10;
+        let totalDuration = 10;
+
+        // Sound Engine (Web Audio API - Synthesizes clean sound elements natively)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // DOM elements
+        const introScreen = document.getElementById('intro-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const timerBar = document.getElementById('timer-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const optionButtons = document.querySelectorAll('.option-btn');
+
+        document.getElementById('start-btn').addEventListener('click', startQuiz);
+
+        function startQuiz() {
+            introScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            clearInterval(timerInterval);
+            const currentQuestion = quizDatabase[currentIdx];
+            
+            // Adjust Level Parameter Profiles dynamically
+            if (currentQuestion.lvl === 'easy') {
+                totalDuration = 10;
+                document.body.className = 'theme-easy';
+                document.getElementById('level-label').innerText = "LEVEL: EASY";
+            } else if (currentQuestion.lvl === 'normal') {
+                totalDuration = 12;
+                document.body.className = 'theme-normal';
+                document.getElementById('level-label').innerText = "LEVEL: NORMAL";
+            } else if (currentQuestion.lvl === 'hard') {
+                totalDuration = 15;
+                document.body.className = 'theme-hard';
+                document.getElementById('level-label').innerText = "LEVEL: HARD";
+            }
+
+            timeLeft = totalDuration;
+            document.getElementById('question-counter').innerText = `Question: ${currentIdx + 1}/20`;
+            questionText.innerText = currentQuestion.q;
+            timerBar.classList.remove('critical');
+            timerBar.style.width = '100%';
+
+            optionButtons.forEach((btn, index) => {
+                btn.innerText = `${String.fromCharCode(65 + index)}) ${currentQuestion.order[index]}`;
+                btn.className = 'option-btn';
+                btn.disabled = false;
+                btn.onclick = () => handleAnswerSelection(index);
+            });
+
+            // Start countdown calculations
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                const percentage = (timeLeft / totalDuration) * 100;
+                timerBar.style.width = `${percentage}%`;
+
+                if (timeLeft <= 3 && !timerBar.classList.contains('critical')) {
+                    timerBar.classList.add('critical');
+                }
+                
+                // Audio Beeps calculation for tension system
+                if (timeLeft > 0 && Math.abs(timeLeft - Math.floor(timeLeft)) < 0.05 && timeLeft <= 3) {
+                    playTone(600, 'sine', 0.1); // Ticking tension tone
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleAnswerSelection(-1); // Timeout condition execution
+                }
+            }, 100);
+        }
+
+        function handleAnswerSelection(selectedIdx) {
+            clearInterval(timerInterval);
+            const currentQuestion = quizDatabase[currentIdx];
+            const correctIdx = currentQuestion.a;
+            
+            optionButtons.forEach(btn => btn.disabled = true);
+
+            if (selectedIdx === correctIdx) {
+                // Correct Condition
+                optionButtons[selectedIdx].classList.add('correct');
+                playTone(880, 'triangle', 0.25); // Clean Success chime
+                score++;
+            } else {
+                // Error or Timeout Condition
+                gameScreen.classList.add('shake');
+                setTimeout(() => gameScreen.classList.remove('shake'), 400);
+                
+                playTone(220, 'sawtooth', 0.35); // Low Error buzzer
+                
+                if (selectedIdx !== -1) {
+                    optionButtons[selectedIdx].classList.add('wrong');
+                }
+                optionButtons[correctIdx].classList.add('correct');
+            }
+
+            // Progression break phase before loading next index
+            setTimeout(() => {
+                currentIdx++;
+                if (currentIdx < quizDatabase.length) {
+                    loadQuestion();
+                } else {
+                    displayFinalResults();
+                }
+            }, 2000);
+        }
+
+        function displayFinalResults() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            document.body.className = 'theme-easy';
+
+            document.getElementById('final-score').innerText = `You got ${score}/20`;
+            
+            const badgeDisplay = document.getElementById('badge-display');
+            if (score <= 8) {
+                badgeDisplay.innerText = "Beginner 🪙";
+            } else if (score <= 15) {
+                badgeDisplay.innerText = "Good 👍";
+            } else {
+                badgeDisplay.innerText = "Expert 🏆";
+            }
+            playTone(523.25, 'sine', 0.5); // End fanfare signature signal
+        }
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pakistan & Islam Quiz Challenge</title>
+    <style>
+        /* --- CSS STYLING & THEMES --- */
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #3b82f6;
+            --text-color: #f8fafc;
+            --success-color: #22c55e;
+            --error-color: #ef4444;
+        }
+
+        /* Dynamic Level Themes managed by JS */
+        body.theme-easy {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+            --card-bg: rgba(30, 41, 59, 0.9);
+            --accent-color: #60a5fa;
+        }
+        body.theme-normal {
+            background: linear-gradient(135deg, #115e59 0%, #0f172a 100%);
+            --card-bg: rgba(20, 30, 45, 0.9);
+            --accent-color: #2dd4bf;
+        }
+        body.theme-hard {
+            background: linear-gradient(135deg, #78350f 0%, #0f172a 100%);
+            --card-bg: rgba(28, 20, 15, 0.9);
+            --accent-color: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background 0.5s ease;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 550px;
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hidden { display: none !important; }
+
+        /* UI Elements */
+        h1 { font-size: 1.8rem; margin-bottom: 10px; }
+        p.subtitle { color: #94a3b8; margin-bottom: 25px; }
+        
+        .btn {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            font-weight: bold;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .btn:hover { transform: scale(1.03); }
+
+        /* Game Screen Elements */
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .level-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Progress Bar Timer */
+        .timer-container {
+            width: 100%;
+            height: 6px;
+            background-color: #334155;
+            border-radius: 3px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        .timer-bar {
+            width: 100%;
+            height: 100%;
+            background-color: var(--accent-color);
+            transition: width 0.1s linear;
+        }
+        .timer-bar.critical {
+            background-color: var(--error-color);
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Options Grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .option-btn {
+            background-color: #334155;
+            color: var(--text-color);
+            border: 2px solid transparent;
+            padding: 14px;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not([disabled]) {
+            background-color: #475569;
+            border-color: var(--accent-color);
+        }
+
+        /* Answer Feedback States */
+        .option-btn.correct {
+            background-color: var(--success-color) !important;
+            color: white;
+            font-weight: bold;
+        }
+        .option-btn.wrong {
+            background-color: var(--error-color) !important;
+            color: white;
+        }
+        
+        /* Shake Animation for Wrong Answers */
+        .shake { animation: shakeEffect 0.4s ease-in-out; }
+
+        /* Badge Callout */
+        .badge-output {
+            font-size: 2rem;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        @keyframes shakeEffect {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="theme-easy">
+
+    <div class="quiz-container">
+        <!-- SCREEN 1: INTRO -->
+        <div id="intro-screen">
+            <h1>Pakistan & Islam Quiz Challenge 🇵🇰🕌</h1>
+            <p class="subtitle">Easy → Normal → Hard</p>
+            <button class="btn" id="start-btn">Start Challenge</button>
+        </div>
+
+        <!-- SCREEN 2: GAMEPLAY -->
+        <div id="game-screen" class="hidden">
+            <div class="meta-info">
+                <span id="level-label" class="level-badge">LEVEL: EASY</span>
+                <span id="question-counter">Question: 1/20</span>
+            </div>
+            
+            <div class="timer-container">
+                <div id="timer-bar" class="timer-bar"></div>
+            </div>
+
+            <div id="question-text" class="question-text">Loading question...</div>
+
+            <div id="options-container" class="options-grid">
+                <button class="option-btn" data-idx="0"></button>
+                <button class="option-btn" data-idx="1"></button>
+                <button class="option-btn" data-idx="2"></button>
+                <button class="option-btn" data-idx="3"></button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULT -->
+        <div id="result-screen" class="hidden">
+            <h1>Challenge Complete!</h1>
+            <p class="subtitle">Here is how you performed</p>
+            <h2 id="final-score" style="font-size: 2.5rem; margin-bottom: 10px;">You got 0/20</h2>
+            <div id="badge-display" class="badge-output">Beginner 🪙</div>
+            <button class="btn" onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        /* --- JAVASCRIPT GAME LOGIC --- */
+
+        // 20 Questions Complete Database
+        const quizDatabase = [
+            // EASY (1-10)
+            { q: "Capital of Pakistan?", order: ["Lahore", "Karachi", "Islamabad", "Peshawar"], a: 2, lvl: "easy" },
+            { q: "National language of Pakistan?", order: ["Punjabi", "Urdu", "Pashto", "Sindhi"], a: 1, lvl: "easy" },
+            { q: "Currency of Pakistan?", order: ["Dollar", "Rupee", "Riyal", "Dirham"], a: 1, lvl: "easy" },
+            { q: "Founder of Pakistan?", order: ["Allama Iqbal", "Quaid-e-Azam", "Liaquat Ali", "Sir Syed"], a: 1, lvl: "easy" },
+            { q: "National flower of Pakistan?", order: ["Rose", "Tulip", "Jasmine", "Sunflower"], a: 2, lvl: "easy" },
+            { q: "Who is the last Prophet of Islam?", order: ["Hazrat Isa", "Hazrat Musa", "Hazrat Muhammad (PBUH)", "Hazrat Ibrahim"], a: 2, lvl: "easy" },
+            { q: "Holy book of Islam?", order: ["Torah", "Bible", "Quran", "Psalms"], a: 2, lvl: "easy" },
+            { q: "How many obligatory prayers in a day?", order: ["3", "4", "5", "6"], a: 2, lvl: "easy" },
+            { q: "First month of the Islamic calendar?", order: ["Ramadan", "Shawwal", "Muharram", "Safar"], a: 2, lvl: "easy" },
+            { q: "Muslim place of worship is called?", order: ["Church", "Temple", "Mosque", "Shrine"], a: 2, lvl: "easy" },
+            // NORMAL (11-15)
+            { q: "First capital of Pakistan?", order: ["Islamabad", "Karachi", "Lahore", "Rawalpindi"], a: 1, lvl: "normal" },
+            { q: "Longest river in Pakistan?", order: ["Jhelum", "Chenab", "Ravi", "Indus"], a: 3, lvl: "normal" },
+            { q: "Shah Faisal Mosque is in which city?", order: ["Lahore", "Karachi", "Islamabad", "Peshawar"], a: 2, lvl: "normal" },
+            { q: "The first revelation was received in which cave?", order: ["Hira", "Thawr", "Uhud", "Safa"], a: 0, lvl: "normal" },
+            { q: "How many Surahs are there in the Quran?", order: ["110", "114", "120", "124"], a: 1, lvl: "normal" },
+            // HARD (16-20)
+            { q: "In which Hijri year did the Battle of Badr take place?", order: ["1 AH", "2 AH", "3 AH", "4 AH"], a: 1, lvl: "hard" },
+            { q: "What does CDA (Islamabad's planning agency) stand for?", order: ["Capital Development Authority", "Capital Central Directorate", "City District Association", "Federal Civic Board"], a: 0, lvl: "hard" },
+            { q: "Who was the first martyr (Shaheed) in Islam?", order: ["Hazrat Yasir", "Hazrat Sumayya", "Hazrat Hamza", "Hazrat Bilal"], a: 1, lvl: "hard" },
+            { q: "Which Surah does not start with Bismillah?", order: ["Surah Yaseen", "Surah Tauba", "Surah Rahman", "Surah Kahf"], a: 1, lvl: "hard" },
+            { q: "Who wrote the national anthem of Pakistan?", order: ["Allama Iqbal", "Hafeez Jalandhari", "Faiz Ahmed Faiz", "Ahmad Faraz"], a: 1, lvl: "hard" }
+        ];
+
+        // State variables
+        let currentIdx = 0;
+        let score = 0;
+        let timerInterval = null;
+        let timeLeft = 10;
+        let totalDuration = 10;
+
+        // Sound Engine (Web Audio API - Synthesizes clean sound elements natively)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // DOM elements
+        const introScreen = document.getElementById('intro-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const timerBar = document.getElementById('timer-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const optionButtons = document.querySelectorAll('.option-btn');
+
+        document.getElementById('start-btn').addEventListener('click', startQuiz);
+
+        function startQuiz() {
+            introScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            clearInterval(timerInterval);
+            const currentQuestion = quizDatabase[currentIdx];
+            
+            // Adjust Level Parameter Profiles dynamically
+            if (currentQuestion.lvl === 'easy') {
+                totalDuration = 10;
+                document.body.className = 'theme-easy';
+                document.getElementById('level-label').innerText = "LEVEL: EASY";
+            } else if (currentQuestion.lvl === 'normal') {
+                totalDuration = 12;
+                document.body.className = 'theme-normal';
+                document.getElementById('level-label').innerText = "LEVEL: NORMAL";
+            } else if (currentQuestion.lvl === 'hard') {
+                totalDuration = 15;
+                document.body.className = 'theme-hard';
+                document.getElementById('level-label').innerText = "LEVEL: HARD";
+            }
+
+            timeLeft = totalDuration;
+            document.getElementById('question-counter').innerText = `Question: ${currentIdx + 1}/20`;
+            questionText.innerText = currentQuestion.q;
+            timerBar.classList.remove('critical');
+            timerBar.style.width = '100%';
+
+            optionButtons.forEach((btn, index) => {
+                btn.innerText = `${String.fromCharCode(65 + index)}) ${currentQuestion.order[index]}`;
+                btn.className = 'option-btn';
+                btn.disabled = false;
+                btn.onclick = () => handleAnswerSelection(index);
+            });
+
+            // Start countdown calculations
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                const percentage = (timeLeft / totalDuration) * 100;
+                timerBar.style.width = `${percentage}%`;
+
+                if (timeLeft <= 3 && !timerBar.classList.contains('critical')) {
+                    timerBar.classList.add('critical');
+                }
+                
+                // Audio Beeps calculation for tension system
+                if (timeLeft > 0 && Math.abs(timeLeft - Math.floor(timeLeft)) < 0.05 && timeLeft <= 3) {
+                    playTone(600, 'sine', 0.1); // Ticking tension tone
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleAnswerSelection(-1); // Timeout condition execution
+                }
+            }, 100);
+        }
+
+        function handleAnswerSelection(selectedIdx) {
+            clearInterval(timerInterval);
+            const currentQuestion = quizDatabase[currentIdx];
+            const correctIdx = currentQuestion.a;
+            
+            optionButtons.forEach(btn => btn.disabled = true);
+
+            if (selectedIdx === correctIdx) {
+                // Correct Condition
+                optionButtons[selectedIdx].classList.add('correct');
+                playTone(880, 'triangle', 0.25); // Clean Success chime
+                score++;
+            } else {
+                // Error or Timeout Condition
+                gameScreen.classList.add('shake');
+                setTimeout(() => gameScreen.classList.remove('shake'), 400);
+                
+                playTone(220, 'sawtooth', 0.35); // Low Error buzzer
+                
+                if (selectedIdx !== -1) {
+                    optionButtons[selectedIdx].classList.add('wrong');
+                }
+                optionButtons[correctIdx].classList.add('correct');
+            }
+
+            // Progression break phase before loading next index
+            setTimeout(() => {
+                currentIdx++;
+                if (currentIdx < quizDatabase.length) {
+                    loadQuestion();
+                } else {
+                    displayFinalResults();
+                }
+            }, 2000);
+        }
+
+        function displayFinalResults() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            document.body.className = 'theme-easy';
+
+            document.getElementById('final-score').innerText = `You got ${score}/20`;
+            
+            const badgeDisplay = document.getElementById('badge-display');
+            if (score <= 8) {
+                badgeDisplay.innerText = "Beginner 🪙";
+            } else if (score <= 15) {
+                badgeDisplay.innerText = "Good 👍";
+            } else {
+                badgeDisplay.innerText = "Expert 🏆";
+            }
+            playTone(523.25, 'sine', 0.5); // End fanfare signature signal
+        }
+    </script>
+</body>
+</html>
